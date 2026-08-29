@@ -173,19 +173,39 @@ What replaces the old sync section:
   work next time they open the app, no push infrastructure needed since
   there's no server to originate a push from.
 
-## Open decisions
+## Decisions locked for v1
 
-1. **Backup/export feature for v1?** Given everything is local to one
-   device, losing or replacing the iPad without a prior OS-level backup
-   means losing all history. Worth building manual export now, or is that
-   acceptable to defer?
-2. **Content-pack import mechanism**: is loading new/updated worksheets via
-   a Files-app-imported JSON bundle sufficient, or do you want a simpler
-   path (e.g. just ship everything in App Store updates and skip the
-   import feature entirely for v1)?
-3. If a second device (another iPad, or the teacher's iPhone) ever enters
-   the picture later, the clean local-only path is Apple's own **CloudKit
-   private/shared database** (still no AWS, but it is Apple's cloud) rather
-   than building custom peer-to-peer sync — worth noting now even though
-   v1 doesn't need it, since it affects how cleanly the data layer should
-   be abstracted from day one.
+1. **No manual export/backup feature in v1.** Data safety relies solely on
+   the device's own OS-level backup (iCloud device backup / Finder). Not
+   building an in-app export path — can revisit if real usage shows it's
+   needed.
+2. **Content-pack import: in scope for v1.** Teachers can load a signed/
+   checksummed JSON content bundle via the Files app (or AirDrop) to add or
+   update worksheet templates without waiting on an App Store release. The
+   app still ships the full default curriculum bundled in.
+3. **Design the data layer for future CloudKit sync, even though v1 is
+   single-device.** Concretely: keep all persistence behind a repository
+   layer (protocols, not direct `SwiftData` `ModelContext` calls scattered
+   through the UI), and use CloudKit-friendly patterns from day one —
+   stable UUIDs as primary keys (not autoincrement), append-only records
+   where the model above already calls for it, and no local-only identifiers
+   baked into business logic. This costs little now and avoids a rewrite if
+   a second device (another iPad, teacher's iPhone) enters the picture
+   later via CloudKit private/shared database.
+
+## Content-pack import — format sketch
+
+Since this is now a real v1 feature, worth pinning down shape before
+scaffolding:
+
+- A content pack is a single `.kokugopack` (zip containing `manifest.json` +
+  `templates/*.json` + any new kanji/audio assets).
+- `manifest.json`: `{ pack_id, version, min_app_version, checksum, level_codes[] }`.
+- Import flow: teacher mode → Settings → Import Content Pack → file picker
+  (Files app) → verify checksum + `min_app_version` → diff against existing
+  templates by `template_id` (same id = update, new id = add) → apply
+  inside a single SwiftData transaction so a bad import can't leave the
+  template set half-updated.
+- No signing infrastructure for v1 (no server to sign against) — checksum
+  guards against corruption, not tampering. If distributing packs beyond
+  your own authoring, add signature verification later.
