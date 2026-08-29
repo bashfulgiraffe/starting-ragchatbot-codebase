@@ -1,0 +1,37 @@
+[
+  {
+    "id": "6a000000-0000-0000-0000-000000000011",
+    "levelCode": "6A",
+    "sequenceInLevel": 11,
+    "title": "6A-11: か",
+    "tasks": [
+      {
+        "id": "6a-11-1",
+        "type": "trace_stroke",
+        "prompt": "かを　なぞりましょう",
+        "character": "か"
+      },
+      {
+        "id": "6a-11-2",
+        "type": "multiple_choice",
+        "prompt": "「か」は　どれですか？",
+        "choices": ["か", "が", "さ", "き"],
+        "correctAnswer": "か"
+      },
+      {
+        "id": "6a-11-3",
+        "type": "trace_stroke",
+        "prompt": "じぶんで　かいてみましょう",
+        "character": "か"
+      },
+      {
+        "id": "6a-11-4",
+        "type": "match",
+        "prompt": "えと　ことばを　むすびましょう",
+        "matchPairs": [
+          { "left": "🍊", "right": "かき" }
+        ]
+      }
+    ]
+  }
+]

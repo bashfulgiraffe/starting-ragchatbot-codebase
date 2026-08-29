@@ -1,0 +1,28 @@
+[
+  {
+    "character": "か",
+    "strokePathsSVG": [
+      "M30,20 L30,90",
+      "M20,45 L85,40",
+      "M65,55 C60,75 50,88 35,92"
+    ],
+    "grade": 0,
+    "kunReadings": [],
+    "onReadings": [],
+    "exampleWords": ["かき"]
+  },
+  {
+    "character": "目",
+    "strokePathsSVG": [
+      "M25,15 L25,95",
+      "M25,15 L80,15",
+      "M80,15 L80,95",
+      "M25,50 L80,50",
+      "M25,95 L80,95"
+    ],
+    "grade": 1,
+    "kunReadings": ["め"],
+    "onReadings": ["モク", "ボク"],
+    "exampleWords": ["目", "目玉"]
+  }
+]

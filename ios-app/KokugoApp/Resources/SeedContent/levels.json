@@ -1,0 +1,12 @@
+[
+  { "code": "7A", "sequenceOrder": 0, "displayName": "Pre-literacy", "newKanjiCount": 0, "cumulativeKanjiCount": 0 },
+  { "code": "6A", "sequenceOrder": 1, "displayName": "Hiragana Part 1", "newKanjiCount": 0, "cumulativeKanjiCount": 0 },
+  { "code": "5A", "sequenceOrder": 2, "displayName": "Hiragana Part 2", "newKanjiCount": 0, "cumulativeKanjiCount": 0 },
+  { "code": "4A", "sequenceOrder": 3, "displayName": "Hiragana Fluency + Katakana Intro", "newKanjiCount": 0, "cumulativeKanjiCount": 0 },
+  { "code": "3A", "sequenceOrder": 4, "displayName": "Katakana Mastery + First Particles", "newKanjiCount": 0, "cumulativeKanjiCount": 0 },
+  { "code": "2A", "sequenceOrder": 5, "displayName": "Simple Sentence Reading", "newKanjiCount": 0, "cumulativeKanjiCount": 0 },
+  { "code": "A", "sequenceOrder": 6, "displayName": "Grade 1 Kanji", "newKanjiCount": 80, "cumulativeKanjiCount": 80 },
+  { "code": "B", "sequenceOrder": 7, "displayName": "Grade 2 Kanji", "newKanjiCount": 160, "cumulativeKanjiCount": 240 },
+  { "code": "C", "sequenceOrder": 8, "displayName": "Grade 3 Kanji", "newKanjiCount": 200, "cumulativeKanjiCount": 440 },
+  { "code": "D", "sequenceOrder": 9, "displayName": "Grade 4 Kanji", "newKanjiCount": 202, "cumulativeKanjiCount": 642 }
+]

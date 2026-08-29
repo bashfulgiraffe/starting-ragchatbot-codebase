@@ -1,0 +1,44 @@
+[
+  {
+    "id": "0a000000-0000-0000-0000-000000000022",
+    "levelCode": "A",
+    "sequenceInLevel": 22,
+    "title": "A-22: 目・耳・手・足・口",
+    "tasks": [
+      {
+        "id": "a-22-1",
+        "type": "trace_stroke",
+        "prompt": "「目」を　なぞりましょう",
+        "character": "目"
+      },
+      {
+        "id": "a-22-2",
+        "type": "match",
+        "prompt": "かんじと　からだの　ぶぶんを　むすびましょう",
+        "matchPairs": [
+          { "left": "目", "right": "👁" },
+          { "left": "耳", "right": "👂" },
+          { "left": "手", "right": "✋" },
+          { "left": "足", "right": "🦶" }
+        ]
+      },
+      {
+        "id": "a-22-3",
+        "type": "fill_blank",
+        "prompt": "ただしい　かんじを　えらびましょう",
+        "sentenceTemplate": "わたしは＿で　ほんを　よみます。",
+        "wordBank": ["手", "目", "耳"],
+        "correctAnswer": "手"
+      },
+      {
+        "id": "a-22-4",
+        "type": "passage_question",
+        "prompt": "ぶんしょうを　よんで　こたえましょう",
+        "passageText": "いぬは　みみが　おおきいです。めも　おおきいです。",
+        "questionPrompt": "いぬの　どこが　おおきいですか？",
+        "choices": ["耳と目", "耳と手", "目と足", "耳と足"],
+        "correctAnswer": "耳と目"
+      }
+    ]
+  }
+]

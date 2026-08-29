@@ -1,0 +1,36 @@
+name: KokugoApp
+options:
+  bundleIdPrefix: com.kokugoapp
+  deploymentTarget:
+    iOS: "17.0"
+settings:
+  DEVELOPMENT_TEAM: ""
+targets:
+  KokugoApp:
+    type: application
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources:
+      - path: KokugoApp
+    resources:
+      - path: KokugoApp/Resources
+    info:
+      path: KokugoApp/Info.plist
+      properties:
+        UILaunchScreen: {}
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIRequiresFullScreen: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.kokugoapp.ios
+        TARGETED_DEVICE_FAMILY: "2"
+        SWIFT_VERSION: "5.0"
+  KokugoAppTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: KokugoAppTests
+    dependencies:
+      - target: KokugoApp
