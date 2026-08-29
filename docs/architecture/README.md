@@ -2,7 +2,14 @@
 
 Companion to `docs/curriculum/README.md`. Covers auth/roles, worksheet
 rendering, PencilKit stroke capture + grading, the teacher marking queue,
-and offline/sync.
+and local persistence.
+
+**Fully local, no cloud backend.** Per decision below, this is a single
+shared iPad: teacher and student are two profiles on the *same device*, all
+data lives on-device. No AWS, no server of any kind, no network dependency
+for the app to function. This also resolves the "one app vs. two" and
+"backend language" questions from the last round — there's no backend, so
+they're moot.
 
 ## Stack recommendation
 
@@ -10,35 +17,35 @@ and offline/sync.
 |---|---|---|
 | Client | Native iPadOS, Swift + SwiftUI | PencilKit only ships fully-featured natively; Apple Pencil latency matters for handwriting |
 | Ink capture | PencilKit (`PKCanvasView`/`PKDrawing`) | Gives per-stroke timestamped points for free |
-| Local store | SwiftData | Offline-first cache of templates + in-progress/queued attempts |
-| Backend API | REST (FastAPI or Node/TS — team's call), JWT auth | Simple CRUD + a few scoring endpoints; no need for GraphQL complexity here |
-| DB | Postgres | Relational fit for rosters/levels/progression |
-| Blob storage | S3-compatible bucket | Raw ink JSON, audio (read-aloud self-check clips), teacher voice notes |
-| Push | APNs | "Student submitted work" / "Level-up approved" notifications |
+| Persistence | SwiftData (on-device only, no CloudKit mirroring) | Single local store for every entity — profiles, templates, attempts, marking records |
+| Blob storage | App's local `Application Support` directory | Raw ink (`PKDrawing.dataRepresentation()`), read-aloud audio clips, teacher voice notes — plain files on disk, referenced by path from SwiftData |
+| Content | Bundled in the app (JSON + KanjiVG assets) | Worksheet templates and kanji reference data ship inside the app bundle — no content server to host or call |
+| Notifications | Local notifications (`UNUserNotificationCenter`) | "Ready to mark" / "Level approved" reminders scheduled entirely on-device — no APNs, no push server |
 
-Backend is intentionally decoupled from this repo's existing RAG chatbot
-stack — different product, own service.
+Nothing in this stack talks to the network. The app works the same with
+Wi-Fi off permanently.
 
 ## Roles & auth
 
-Two distinct login flows, because the users are fundamentally different:
+Both roles are **local profiles on the same device** — there's no account
+server to authenticate against, so "auth" here just means gating who can
+see what on a shared iPad:
 
-- **Teacher**: standard email + password (or Sign in with Apple), full
-  account. A teacher owns a **roster** of student profiles — mirrors how a
-  real Kumon center/instructor works, and also covers the parent-at-home
-  case (parent = "teacher" role for their own kids).
-- **Student**: no email. Teacher creates the student profile from their
-  roster screen; student logs in on the shared/家庭 iPad via **avatar tap +
-  4-digit PIN** (or QR code scan for younger kids who can't reliably type a
-  PIN). This keeps it COPPA-friendly — no student PII beyond a first name
-  and avatar — and fast enough for a 4-year-old to self-serve.
-- Device can hold multiple student profiles (Netflix-style profile
-  switcher) since one iPad is often shared by siblings or a classroom station.
+- **Teacher profile**: set up once during onboarding (name + a PIN, longer
+  than the student one, e.g. 6 digits). Owns the roster of student profiles
+  created locally on this device.
+- **Student profile(s)**: teacher creates each one from the roster screen
+  (name, avatar, starting level). Student logs in via **avatar tap + 4-digit
+  PIN** or a simpler tap-only pattern for pre-readers. No email, no PII
+  beyond a first name and avatar — everything stays on the device, nothing
+  to be COPPA-cautious about sending anywhere because nothing is sent.
+- Netflix-style profile switcher on launch: pick avatar → (PIN if set) →
+  in.
 
-**Session scope**: student session = read/write only their own attempts.
-Teacher session = read all students in their roster, write to marking
-records and progression approvals. No student ever sees another student's
-data or the teacher's marking view.
+**Access scope, enforced in the app's local session state**: student mode
+= read/write only that student's own attempts, no visibility into other
+profiles or the teacher's marking view. Switching into teacher mode
+requires the teacher PIN, every time.
 
 ## Data model (core entities)
 
@@ -71,9 +78,9 @@ offline sync tractable (see below).
 
 ## Worksheet rendering
 
-Templates are JSON, fetched from the backend and cached locally, so new
-worksheets ship without an App Store update. Each task has a `type`; the
-client maps type → SwiftUI view:
+Templates are JSON, bundled inside the app (plus an optional local
+**import** path — see below). Each task has a `type`; the client maps type
+→ SwiftUI view:
 
 | Task type | Renders as | Input |
 |---|---|---|
@@ -86,6 +93,12 @@ client maps type → SwiftUI view:
 
 Same rendering engine serves 7A through the highest level — only the task
 mix per template changes, per the curriculum doc.
+
+**Content updates without an App Store release**: since there's no content
+server, ship a lightweight "content pack" format (a signed/checksummed
+`.json` bundle) that a teacher can load via the Files app or AirDrop —
+useful for pushing new levels or fixing a worksheet without waiting on
+App Store review. New app versions still carry the full bundled default.
 
 ## Stroke capture → auto-grading pipeline
 
@@ -131,36 +144,48 @@ order/direction/count automatically; the teacher's eye handles quality.
   back** with a note, which assigns a supplemental review set instead of
   advancing.
 
-## Offline & sync
+## Local persistence & backup
 
-- **Templates**: fetched and cached on-device; app prefetches the next 2–3
-  worksheets in the student's current level so a lost connection mid-session
-  doesn't block work.
-- **Attempts**: local SwiftData store is the source of truth while
-  in-progress. On submit, the attempt is queued locally and pushed on next
-  connectivity (background `URLSession` upload task); student sees
-  "submitted" immediately regardless of network state — this matters a lot
-  for take-home practice, which is most of Kumon's actual usage pattern.
-- **Conflict handling**: since attempts are append-only, there's no merge
-  conflict to resolve. If a student somehow attempts the same worksheet
-  offline and online, both attempts sync and both are visible to the
-  teacher — no data loss, no silent overwrite.
-- **Teacher device**: assumed mostly online (center/home wifi); marking
-  actions sync immediately with the same local-queue fallback for spotty
-  connections.
-- **Notifications**: APNs push to teacher ("3 new submissions from Yuki")
-  and to student/parent ("Level B approved!") — not required for
-  correctness, just UX polish, so it can slip to a later milestone.
+There's no sync problem to solve — everything lives in one SwiftData store
+on one device, so "submit" is just a local write, instant, always
+available, no network state to reason about.
+
+What replaces the old sync section:
+
+- **Data safety**: app data is included in the device's normal iCloud
+  device backup / Finder backup (that's Apple's OS-level backup, not
+  something this app builds or depends on at runtime — the app itself never
+  calls out to iCloud). If the device is lost or reset, restoring from that
+  backup restores the app's data.
+- **Manual export/backup**: worth adding an in-app "Export backup" action
+  that writes an encrypted archive (SwiftData store + local ink/audio
+  files) to the Files app, so a teacher can move data to a replacement
+  device deliberately, without relying on the OS backup. Pure local file
+  I/O — no server involved. (Flagged as an open decision below — is this
+  needed for v1?)
+- **Storage growth**: raw ink + audio accumulate over years of use.
+  Straightforward mitigation: keep raw ink only for the current + prior
+  level (older levels keep the auto-grade result and a lightweight
+  thumbnail, not the full stroke replay data) — tune the retention window
+  once real usage data exists.
+- **Notifications**: local notifications only (`UNUserNotificationCenter`),
+  scheduled on-device — e.g. remind the teacher profile there's unmarked
+  work next time they open the app, no push infrastructure needed since
+  there's no server to originate a push from.
 
 ## Open decisions
 
-1. **One app, two modes** (student/teacher switch on the same device) vs.
-   **two separate apps** (a lighter teacher app usable on iPhone too, for
-   marking on the go)? Single app is simpler to build first; separate
-   teacher app is nicer for a real multi-student center.
-2. **Single-family/single-teacher** scope for v1, or **multi-teacher
-   center** (would need a center/org entity above TeacherProfile, plus
-   admin/billing concerns)?
-3. Backend language — reuse Python (FastAPI, consistent with this repo's
-   existing stack) or something else? No strong technical reason either
-   way at this scale.
+1. **Backup/export feature for v1?** Given everything is local to one
+   device, losing or replacing the iPad without a prior OS-level backup
+   means losing all history. Worth building manual export now, or is that
+   acceptable to defer?
+2. **Content-pack import mechanism**: is loading new/updated worksheets via
+   a Files-app-imported JSON bundle sufficient, or do you want a simpler
+   path (e.g. just ship everything in App Store updates and skip the
+   import feature entirely for v1)?
+3. If a second device (another iPad, or the teacher's iPhone) ever enters
+   the picture later, the clean local-only path is Apple's own **CloudKit
+   private/shared database** (still no AWS, but it is Apple's cloud) rather
+   than building custom peer-to-peer sync — worth noting now even though
+   v1 doesn't need it, since it affects how cleanly the data layer should
+   be abstracted from day one.
