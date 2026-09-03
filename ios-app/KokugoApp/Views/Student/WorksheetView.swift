@@ -62,5 +62,9 @@ struct WorksheetView: View {
         let needsTeacher = ordered.contains { $0.isCorrect == nil }
         let attemptRepository = SwiftDataAttemptRepository(context: modelContext)
         try? attemptRepository.submit(attempt, responses: ordered, autoScore: autoScore, needsTeacher: needsTeacher)
+
+        // Checks whether this was the last worksheet in the student's level
+        // and, if so, flags them ready for the teacher's approval queue.
+        try? LevelProgressionEvaluator(context: modelContext).evaluateAfterSubmission(studentID: attempt.studentID)
     }
 }

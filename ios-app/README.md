@@ -71,12 +71,14 @@ supports Apple Pencil input by holding Option while dragging with the mouse.
   The full worksheet set for 7A–D (per `docs/curriculum/README.md`) needs
   authoring into the same JSON schema (`WorksheetTemplateSeed` in
   `SeedDataLoader.swift`).
-- **Level-end review → `flagReadyToAdvance` trigger**: `MarkingRepository`
-  can create and approve a `ProgressionEvent`, but nothing yet aggregates a
-  student's recent attempts against the accuracy/time threshold and calls
-  `flagReadyToAdvance` automatically. That aggregation logic is the next
-  thing to build once there's enough seeded content per level to test it
-  against.
+- **Level-end review time benchmark**: `LevelProgressionEvaluator` flags a
+  student ready to advance once they've completed every worksheet in their
+  current level with average accuracy ≥ 90% (wired into `WorksheetView`'s
+  submit path). It only checks accuracy, not the "target time" half of the
+  threshold from the curriculum doc — attempts don't yet track a
+  per-worksheet time budget to compare `submittedAt - startedAt` against.
+  Accuracy-only is a reasonable v1; timing can be added once there's real
+  usage data to calibrate a target time against.
 - **Content-pack format**: v1 is a single checksummed JSON file, not the
   `.kokugopack` zip sketched in the architecture doc (zip needs a
   dependency; the validate/apply logic is identical once one's added).
