@@ -129,7 +129,9 @@ struct StrokeGradingService {
     }
 
     private func angle(_ from: CGPoint, _ to: CGPoint) -> Double {
-        atan2(to.y - from.y, to.x - from.x) * 180 / .pi
+        let dy = Double(to.y - from.y)
+        let dx = Double(to.x - from.x)
+        return atan2(dy, dx) * 180 / Double.pi
     }
 
     private func angleDeviationDegrees(from a: Double, to b: Double) -> Double {
