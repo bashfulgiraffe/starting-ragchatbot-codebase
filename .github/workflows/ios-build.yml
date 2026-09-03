@@ -1,0 +1,51 @@
+name: iOS Build
+
+on:
+  push:
+    branches:
+      - main
+      - 'claude/**'
+    paths:
+      - 'ios-app/**'
+      - '.github/workflows/ios-build.yml'
+  pull_request:
+    paths:
+      - 'ios-app/**'
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: macos-14
+    defaults:
+      run:
+        working-directory: ios-app
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        run: xcodegen generate
+
+      - name: List available simulators
+        run: xcrun simctl list devices available | grep -i ipad
+
+      - name: Build
+        run: |
+          xcodebuild build \
+            -project KokugoApp.xcodeproj \
+            -scheme KokugoApp \
+            -destination 'generic/platform=iOS Simulator' \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Run unit tests
+        run: |
+          xcodebuild test \
+            -project KokugoApp.xcodeproj \
+            -scheme KokugoApp \
+            -destination 'platform=iOS Simulator,name=iPad (10th generation)' \
+            CODE_SIGNING_ALLOWED=NO
